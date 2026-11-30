@@ -92,6 +92,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #9cc5b0; border-c
 .sigbox { text-align: center; break-inside: avoid; }
 .sigline { display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
 .sigimg { display: inline-block; width: 160px; height: 56px; border-bottom: 1px dotted #000; }
+.esig { display: flex; height: 100%; align-items: flex-end; justify-content: center; font-size: .8em; color: #1a2a6c; font-style: italic; }
 .sigimg svg { width: 100%; height: 100%; display: block; }
 .audit { margin-top: 28px; border-top: 1px solid #ccc; padding-top: 10px; font-size: 13px; line-height: 1.5; break-inside: avoid; }
 .audit h3 { font-size: 14px; margin: 0 0 6px; }

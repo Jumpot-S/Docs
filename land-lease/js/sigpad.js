@@ -1,5 +1,6 @@
 // Signature pad: captures strokes as compact point arrays, renders them as SVG
 import { esc } from './util.js';
+import { simplify } from './wire.js';
 
 const W = 1000, H = 350;
 
@@ -59,7 +60,7 @@ export function openSignPad({ title, name }) {
     dlg.addEventListener('close', () => {
       const n = dlg.querySelector('[name=n]').value.trim();
       dlg.remove();
-      resolve(dlg.returnValue === 'ok' && strokes.length ? { p: strokes, n } : null);
+      resolve(dlg.returnValue === 'ok' && strokes.length ? { p: simplify(strokes), n } : null);
     });
     redraw();
     dlg.showModal();

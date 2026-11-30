@@ -3,6 +3,7 @@ import * as store from './store.js';
 import { renderContract, ROLES, roleLabel, signerName, docHash, stampDuty } from './template.js';
 import { openSignPad } from './sigpad.js';
 import { DEFAULTS, migrate } from './defaults.js';
+import { toWire, fromWire, sigToWire, sigFromWire } from './wire.js';
 
 const app = $('#app');
 const BASE = location.origin + location.pathname;
@@ -221,18 +222,17 @@ async function view(id) {
   });
   $$('[data-req]').forEach(b => b.onclick = async () => {
     const r = b.dataset.req;
-    const url = BASE + '#s=' + await pack({ t: 's', role: r, c: strip(c) });
+    const url = BASE + '#s=' + await pack({ t: 's', r, w: toWire(c, false) });
     shareDialog(`ขอเชิญลงนามสัญญาเช่าที่ดิน ${c.no} (${roleLabel(r)})`, `ส่งลิงก์นี้ให้ <b>${esc(signerName(c, r) || roleLabel(r))}</b> เพื่อเปิดอ่านและลงนาม`, url);
   });
   $('#shareCopy').onclick = async () => {
-    const url = BASE + '#v=' + await pack({ t: 'v', c: strip(c) });
+    const url = BASE + '#v=' + await pack({ t: 'v', w: toWire(c, true) });
     shareDialog(`สัญญาเช่าที่ดิน ${c.no}`, 'ผู้รับเปิดลิงก์เพื่อดู บันทึกสำเนา หรือพิมพ์เป็น PDF ได้', url);
   };
   $('#resign')?.addEventListener('click', () => { if (confirm('ล้างลายเซ็นทั้งหมดของสัญญานี้ เพื่อให้ทุกคนเซ็นใหม่กับถ้อยคำปัจจุบัน?')) { c.sigs = {}; store.put(c); view(id); } });
   $('#print').onclick = () => printDoc(c);
   $('#del').onclick = () => { if (confirm(`ลบสัญญา ${c.no}? (ย้อนกลับไม่ได้)`)) { store.del(c.id); go('#/'); } };
 }
-const strip = c => ({ id: c.id, no: c.no, year: c.year, prevNo: c.prevNo, data: c.data, sigs: c.sigs || {} });
 function printDoc(c) { const t = document.title; document.title = `สัญญาเช่าที่ดิน-${c.no}`; window.print(); document.title = t; }
 
 // ---------------- Incoming links (signer / copy) ----------------
@@ -260,7 +260,7 @@ async function incoming() {
     ${renderContract(c, h)}
     ${role && !mine ? '<div class="sticky no-print"><button class="btn primary big" id="sign2">✍ ลงนามสัญญานี้</button></div>' : ''}`;
   const sendBack = async () => {
-    const url = BASE + '#r=' + await pack({ t: 'r', id: c.id, role, h, sig: c.sigs[role] });
+    const url = BASE + '#r=' + await pack({ t: 'r', i: c.id, r: role, h, g: sigToWire(c.sigs[role]) });
     shareDialog(`ลายเซ็น${roleLabel(role)} สัญญา ${c.no}`, 'ส่งลิงก์นี้กลับไปให้ผู้จัดทำสัญญา (ผู้ให้เช่า) เปิดบนเครื่องที่สร้างสัญญา', url);
   };
   const doSign = async () => {
@@ -285,6 +285,7 @@ async function incoming() {
 }
 
 async function applyReturn(o) {
+  if (o.g) o = { id: o.i, role: o.r, h: o.h, sig: sigFromWire(o.g) }; // compact format
   const c = store.get(o.id);
   if (!c || c.copy) { alert('ไม่พบต้นฉบับสัญญานี้ในเครื่อง — กรุณาเปิดลิงก์บนเครื่องที่ใช้สร้างสัญญา'); return go('#/'); }
   if (await docHash(c) !== o.h || o.sig?.h !== o.h) { alert('ลายเซ็นนี้ลงนามบนสัญญาฉบับที่ไม่ตรงกับฉบับปัจจุบัน (สัญญาอาจถูกแก้ไขหลังส่งลิงก์) กรุณาส่งลิงก์ให้ลงนามใหม่'); return go('#/c/' + c.id); }
@@ -303,7 +304,8 @@ async function route() {
     try {
       const o = await unpack(m[2]);
       if (o.t === 'r') return applyReturn(o);
-      setIn({ c: o.c, role: o.t === 's' ? o.role : null });
+      const c = o.w ? fromWire(o.w) : o.c; // o.c = links made by the first version
+      setIn({ c, role: o.t === 's' ? (o.r || o.role) : null });
       history.replaceState(null, '', '#/in');
       return incoming();
     } catch { alert('ลิงก์ไม่ถูกต้องหรือไม่ครบถ้วน'); return go('#/'); }

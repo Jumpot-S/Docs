@@ -175,7 +175,7 @@ export function renderContract(c, hash) {
   const sigBox = (r, label) => {
     const s = sigs[r], name = signerName(c, r);
     return `<div class="sigbox">
-      <div class="sigline">ลงชื่อ <span class="sigimg">${s ? sigSVG(s.p) : ''}</span> ${label}</div>
+      <div class="sigline">ลงชื่อ <span class="sigimg">${s ? (s.p ? sigSVG(s.p) : '<span class="esig">ลงนามอิเล็กทรอนิกส์แล้ว</span>') : ''}</span> ${label}</div>
       <div class="signame">( ${s ? esc(s.n) : (name ? esc(name) : '<span class="blank">..............................</span>')} )</div>
       <div class="sigdate">วันที่ ${s ? thaiDate(s.at.slice(0, 10)) : '<span class="blank">....................</span>'}</div>
     </div>`;
