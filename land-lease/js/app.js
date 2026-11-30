@@ -14,7 +14,8 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('o
 
 function status(c) {
   const s = c.sigs || {};
-  if (s.lessor && s.lessee) return ['done', 'ลงนามครบ'];
+  if (s.lessor && s.lessee && s.w1 && s.w2) return ['done', 'ลงนามครบ'];
+  if (s.lessor && s.lessee) return ['part', 'รอพยานลงนาม'];
   if (Object.keys(s).length) return ['part', 'รอลงนาม'];
   return ['draft', 'ร่าง'];
 }
@@ -188,9 +189,8 @@ async function view(id) {
   const h = await docHash(c), [k, label] = status(c), sigs = c.sigs || {};
   const hasNext = store.load().some(x => x.prevId === c.id);
   const rows = ROLES.map(([r]) => {
-    const s = sigs[r], name = signerName(c, r), opt = r.startsWith('w');
-    if (opt && !name && !s) return '';
-    return `<div class="sigrow"><div><b>${roleLabel(r)}</b>${opt ? ' <span class="muted">(ไม่บังคับ)</span>' : ''}<br><span class="muted">${esc(s?.n || name || '-')}</span></div>
+    const s = sigs[r], name = signerName(c, r);
+    return `<div class="sigrow"><div><b>${roleLabel(r)}</b><br><span class="muted">${esc(s?.n || name || 'ยังไม่ระบุชื่อ (กรอกชื่อตอนเซ็นได้)')}</span></div>
       ${s ? `<div class="ok">✓ ลงนามแล้ว<br><span class="muted small">${thaiDate(s.at.slice(0, 10))}</span></div>`
         : `<div class="row wrap end"><button class="btn sm primary" data-sign="${r}">เซ็นบนเครื่องนี้</button><button class="btn sm" data-req="${r}">ส่งลิงก์ให้เซ็น</button></div>`}</div>`;
   }).join('');
@@ -198,7 +198,7 @@ async function view(id) {
     <div class="bar no-print"><a class="btn ghost" href="#/">← รายการ</a><h2>${esc(c.no)}</h2><span class="badge ${k}">${label}</span></div>
     <section class="panel no-print">
       <h3>การลงนาม</h3>${rows}
-      <p class="muted small">“ส่งลิงก์ให้เซ็น” — ส่งลิงก์ทาง LINE/อีเมล ผู้รับเปิดดูสัญญาและเซ็นบนมือถือ แล้วกดส่งลายเซ็นกลับมา เปิดลิงก์ที่ได้รับกลับบนเครื่องนี้ ลายเซ็นจะถูกแนบเข้าสัญญาโดยอัตโนมัติ</p>
+      <p class="muted small">ผู้ให้เช่า ผู้เช่า และพยานทั้ง 2 คน เซ็นได้ทั้งบนเครื่องนี้ หรือกด “ส่งลิงก์ให้เซ็น” ส่งทาง LINE/อีเมล ให้แต่ละคนเปิดเซ็นบนมือถือของตนเอง แล้วกดส่งลายเซ็นกลับมา — เปิดลิงก์ที่ได้รับกลับบนเครื่องนี้ ลายเซ็นจะถูกแนบเข้าสัญญาโดยอัตโนมัติ</p>
       <div class="row wrap">
         <button class="btn primary" id="print">🖨 พิมพ์ / บันทึก PDF</button>
         <button class="btn" id="shareCopy">ส่งสำเนาสัญญา</button>
@@ -241,7 +241,7 @@ async function incoming() {
   const { c, role } = inc, h = await docHash(c), mine = role && c.sigs?.[role];
   const banner = role
     ? (mine ? `<div class="info">✓ คุณลงนามในฐานะ <b>${roleLabel(role)}</b> แล้ว — กด <b>“ส่งลายเซ็นกลับ”</b> เพื่อส่งให้ผู้จัดทำสัญญา</div>`
-      : `<div class="info">คุณได้รับเชิญให้ลงนามสัญญาเช่าที่ดินในฐานะ <b>${roleLabel(role)}</b> (${esc(signerName(c, role) || '')}) กรุณาอ่านสัญญาด้านล่างให้ครบถ้วน แล้วกดปุ่ม “ลงนาม”</div>`)
+      : `<div class="info">คุณได้รับเชิญให้ลงนามสัญญาเช่าที่ดินในฐานะ <b>${roleLabel(role)}</b>${signerName(c, role) ? ` (${esc(signerName(c, role))})` : ''} กรุณาอ่านสัญญาด้านล่างให้ครบถ้วน แล้วกดปุ่ม “ลงนาม”</div>`)
     : '<div class="info">สำเนาสัญญาเช่าที่ดินที่ส่งถึงคุณ</div>';
   app.innerHTML = `
     <div class="bar no-print"><a class="btn ghost" href="#/">← หน้าหลัก</a><h2>${esc(c.no)}</h2></div>
@@ -324,4 +324,8 @@ ib.onclick = async () => {
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) ib.hidden = false;
 addEventListener('appinstalled', () => { ib.hidden = true; toast('ติดตั้งแอปแล้ว'); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) location.reload(); });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

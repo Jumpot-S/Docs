@@ -171,12 +171,14 @@ export function renderContract(c, hash) {
     <p class="indent">คู่สัญญาทั้งสองฝ่ายตกลงทำสัญญาเช่าที่ดินกันโดยมีข้อความดังต่อไปนี้</p>
     ${body}
     ${attach.length ? `<p class="indent"><b>เอกสารแนบท้ายสัญญา</b> ซึ่งให้ถือเป็นส่วนหนึ่งของสัญญานี้</p>${sub(attach.map(esc))}` : ''}
-    <p class="indent">สัญญานี้ทำขึ้นเป็นสองฉบับ หรือเป็นเอกสารอิเล็กทรอนิกส์ซึ่งคู่สัญญาต่างเก็บรักษาไว้ มีข้อความถูกต้องตรงกัน คู่สัญญาทั้งสองฝ่ายได้อ่านและเข้าใจข้อความในสัญญานี้โดยตลอดแล้ว
+    <div class="closing"><p class="indent">สัญญานี้ทำขึ้นเป็นสองฉบับ หรือเป็นเอกสารอิเล็กทรอนิกส์ซึ่งคู่สัญญาต่างเก็บรักษาไว้ มีข้อความถูกต้องตรงกัน คู่สัญญาทั้งสองฝ่ายได้อ่านและเข้าใจข้อความในสัญญานี้โดยตลอดแล้ว
       เห็นว่าถูกต้องตามเจตนาอันแท้จริงของคู่สัญญา จึงได้ลงลายมือชื่อไว้เป็นสำคัญต่อหน้าพยาน และต่างยึดถือไว้ฝ่ายละฉบับ</p>
-    <div class="sigs">${sigBox('lessor', 'ผู้ให้เช่า')}${sigBox('lessee', 'ผู้เช่า')}${sigBox('w1', 'พยาน')}${sigBox('w2', 'พยาน')}</div>
+    <div class="sigs">${sigBox('lessor', 'ผู้ให้เช่า')}${sigBox('lessee', 'ผู้เช่า')}${sigBox('w1', 'พยาน')}${sigBox('w2', 'พยาน')}</div></div>
     ${audit ? `<section class="audit"><h3>บันทึกการลงนามอิเล็กทรอนิกส์</h3>
       <table><thead><tr><th>ฐานะ</th><th>ชื่อผู้ลงนาม</th><th>วันเวลา</th><th>รหัสเอกสารที่ลงนาม</th></tr></thead><tbody>${audit}</tbody></table>
       <p class="mono small">รหัสตรวจสอบเอกสาร (SHA-256): ${hash}</p></section>` : ''}
-    <style>@page { @bottom-right { content: "สัญญาเลขที่ ${cssStr(c.no)} · รหัสเอกสาร ${hash.slice(0, 12)} · หน้า " counter(page) "/" counter(pages) "   ลงชื่อกำกับ ผู้ให้เช่า ............ ผู้เช่า ............"; font: 9pt Sarabun, sans-serif; color: #555; } }</style>
+    <style>@page {
+      @bottom-left { content: "สัญญาเลขที่ ${cssStr(c.no)}  หน้า " counter(page) "/" counter(pages); width: 50%; font: 12pt 'TH Sarabun New', sans-serif; color: #555; }
+      @bottom-right { content: "ผู้ให้เช่า ............  ผู้เช่า ............"; width: 50%; font: 12pt 'TH Sarabun New', sans-serif; color: #555; } }</style>
   </article>`;
 }
