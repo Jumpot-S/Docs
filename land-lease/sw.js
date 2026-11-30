@@ -1,8 +1,9 @@
 // Service worker: offline app shell (stale-while-revalidate)
-const V = 'landlease-v2';
+const V = 'landlease-v3';
 const ASSETS = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/util.js', 'js/store.js', 'js/template.js', 'js/sigpad.js', 'js/defaults.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
-  'fonts/THSarabunNew.woff', 'fonts/THSarabunNew-Bold.woff'];
+  
+  ...[400, 600, 700].flatMap(w => ['thai', 'latin'].map(s => `fonts/sarabun-${s}-${w}-normal.woff2`))];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

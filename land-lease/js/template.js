@@ -178,7 +178,7 @@ export function renderContract(c, hash) {
       <table><thead><tr><th>ฐานะ</th><th>ชื่อผู้ลงนาม</th><th>วันเวลา</th><th>รหัสเอกสารที่ลงนาม</th></tr></thead><tbody>${audit}</tbody></table>
       <p class="mono small">รหัสตรวจสอบเอกสาร (SHA-256): ${hash}</p></section>` : ''}
     <style>@page {
-      @bottom-left { content: "สัญญาเลขที่ ${cssStr(c.no)}  หน้า " counter(page) "/" counter(pages); width: 50%; font: 12pt 'TH Sarabun New', sans-serif; color: #555; }
-      @bottom-right { content: "ผู้ให้เช่า ............  ผู้เช่า ............"; width: 50%; font: 12pt 'TH Sarabun New', sans-serif; color: #555; } }</style>
+      @bottom-left { content: "สัญญาเลขที่ ${cssStr(c.no)}  หน้า " counter(page) "/" counter(pages); width: 50%; font: 9pt Sarabun, sans-serif; color: #555; }
+      @bottom-right { content: "ผู้ให้เช่า ............  ผู้เช่า ............"; width: 50%; font: 9pt Sarabun, sans-serif; color: #555; } }</style>
   </article>`;
 }
