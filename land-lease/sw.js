@@ -1,5 +1,5 @@
 // Service worker: offline app shell (stale-while-revalidate)
-const V = 'landlease-v6';
+const V = 'landlease-v7';
 const ASSETS = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/util.js', 'js/store.js', 'js/template.js', 'js/sigpad.js', 'js/defaults.js', 'js/wire.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   

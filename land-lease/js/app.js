@@ -71,7 +71,16 @@ const PARTY_OPT = [['lessor', 'ผู้ให้เช่า'], ['lessee', 'ผ
 const SCHEMA = [
   ['ข้อมูลสัญญา', [['no', 'เลขที่สัญญา'], ['madeDate', 'วันที่ทำสัญญา', 'date'], ['place', 'สถานที่ทำสัญญา', 'text', { wide: 1, ph: 'เช่น บ้านเลขที่ ... ถนน ... ตำบล ... อำเภอ ... จังหวัด ...' }]]],
   ['ผู้ให้เช่า (เจ้าของที่ดิน)', person('lessor')],
-  ['ผู้เช่า', person('lessee')],
+  ['ผู้เช่า', [['lessee.kind', 'ประเภทผู้เช่า', 'select', { opt: [['person', 'บุคคลธรรมดา'], ['company', 'นิติบุคคล (บริษัท/ห้างหุ้นส่วน)'] ] }],
+    ['lessee.name', 'ชื่อ-นามสกุล หรือ ชื่อนิติบุคคล', 'text', { wide: 1 }],
+    ['lessee.age', 'อายุ (ปี)', 'number', { cls: 'lp' }], ['lessee.idcard', 'เลขบัตรประชาชน 13 หลัก', 'text', { cls: 'lp' }],
+    ['lessee.regNo', 'เลขทะเบียนนิติบุคคล', 'text', { cls: 'lc' }], ['lessee.rep', 'ชื่อผู้มีอำนาจลงนามแทนนิติบุคคล', 'text', { cls: 'lc' }],
+    ['lessee.address', 'ที่อยู่ (ตามทะเบียนบ้าน / ที่ตั้งสำนักงาน)', 'textarea'], ['lessee.phone', 'โทรศัพท์', 'tel'], ['lessee.contact', 'LINE ID / อีเมล', 'text']]],
+  ['ต่อเนื่องจากสัญญาเดิม', [['cont.on', 'สัญญานี้ต่อเนื่องจากสัญญาเดิม (ไม่ใช่การเช่าครั้งแรก)', 'check', { wide: 1 }],
+    ['cont.start', 'สัญญาเดิม: วันเริ่มเช่า (ตามที่เขียนในสัญญาเดิม)', 'date', { cls: 'ct' }], ['cont.end', 'สัญญาเดิม: วันสิ้นสุด (ตามที่เขียนในสัญญาเดิม)', 'date', { cls: 'ct' }],
+    ['cont.advAmount', 'เงินค่าเช่าล่วงหน้าตามสัญญาเดิม (บาท)', 'number', { cls: 'ct' }], ['cont.advNote', 'เงินล่วงหน้าเดิมหักเป็นค่าเช่าเดือนใด (ถ้าทราบ)', 'text', { cls: 'ct', ph: 'เช่น เดือนพฤษภาคม ถึงกรกฎาคม 2567' }],
+    ['cont.arrears', 'ค่าเช่าเดิมค้างชำระ (บาท) — 0 = ไม่มี', 'number', { cls: 'ct' }], ['cont.arrearsDue', 'ค่าเช่าค้างจะชำระภายในวันที่', 'date', { cls: 'ct' }],
+    ['cont.conditionDate', 'วันที่ตรวจและบันทึกสภาพที่ดิน (ว่าง = วันเริ่มสัญญานี้)', 'date', { cls: 'ct' }]]],
   ['ที่ดินที่เช่า', [['land.docType', 'ประเภทเอกสารสิทธิ์', 'select', { opt: ['โฉนดที่ดิน', 'หนังสือรับรองการทำประโยชน์ (น.ส.3 ก.)', 'หนังสือรับรองการทำประโยชน์ (น.ส.3)', 'เอกสารสิทธิ์อื่น'].map(x => [x, x]) }],
     ['land.docNo', 'เลขที่เอกสารสิทธิ์'], ['land.landNo', 'เลขที่ดิน'], ['land.surveyPage', 'หน้าสำรวจ'],
     ['land.tambon', 'ตำบล/แขวง'], ['land.amphoe', 'อำเภอ/เขต'], ['land.province', 'จังหวัด'], ['land.area', 'เนื้อที่ที่เช่า', 'text', { ph: 'เช่น ประมาณ 1 งาน หรือ กว้าง 20 x ยาว 40 เมตร' }],
@@ -84,12 +93,12 @@ const SCHEMA = [
     ['advanceMonths', 'ค่าเช่าล่วงหน้าที่รับวันทำสัญญา (เดือน)', 'number'],
     ['advanceApply', 'ค่าเช่าล่วงหน้านี้ใช้เป็นค่าเช่าเดือนไหน', 'select', { opt: [['first', 'เดือนแรก ๆ (เริ่มเก็บรายเดือนเดือนถัดไป)'], ['last', 'เดือนท้าย ๆ ของสัญญา']] }],
     ['securityMonths', 'เงินประกัน/มัดจำ (เดือน) — 0 = ไม่มี', 'number'],
-    ['earlyExit', 'ผู้เช่าบอกเลิกก่อนกำหนด (แจ้งถูกต้อง) ค่าเช่าล่วงหน้า', 'select', { opt: [['offset', 'หักเป็นค่าเช่าถึงวันเลิก ส่วนเหลือคืน'], ['forfeit', 'ไม่คืน (ริบทั้งหมด)']], cls: 'adv-last' }], ['lateFee', 'ค่าปรับชำระล่าช้า (บาท/วัน)', 'number'], ['lateMaxDays', 'ค้างชำระเกิน ... วัน ถือว่าผิดสัญญา', 'number']]],
-  ['ภาษีและค่าใช้จ่าย', [['landTaxBy', 'ภาษีที่ดินและสิ่งปลูกสร้าง ผู้ชำระ', 'select', { opt: PARTY_OPT.slice(0, 2) }], ['stampBy', 'อากรแสตมป์ ผู้ชำระ', 'select', { opt: PARTY_OPT }]]],
+    ['earlyExit', 'ผู้เช่าบอกเลิกก่อนกำหนด (แจ้งถูกต้อง) ค่าเช่าล่วงหน้า', 'select', { opt: [['offset', 'หักเป็นค่าเช่าถึงวันเลิก ส่วนเหลือคืน'], ['forfeit', 'ไม่คืน (ริบทั้งหมด)']], cls: 'adv-last' }], ['lateFee', 'ค่าปรับชำระล่าช้า (บาท/วัน)', 'number'], ['payNoticeDays', 'ค้างค่าเช่า: มีหนังสือให้ชำระภายใน (วัน) ก่อนบอกเลิก', 'number']]],
+  ['ภาษีและค่าใช้จ่าย', [['landTaxBy', 'ภาษีที่ดินและสิ่งปลูกสร้าง ผู้ชำระ', 'select', { opt: PARTY_OPT.slice(0, 2) }], ['stampBy', 'อากรแสตมป์', 'select', { opt: [['none', 'ไม่ระบุในสัญญา'], ...PARTY_OPT.map(([k, t]) => [k, t + 'เป็นผู้ชำระ'])] }]]],
   ['การปรับปรุงที่ดิน', [['works', 'งานที่อนุญาตให้ผู้เช่าทำ (บรรทัดละ 1 รายการ)', 'textarea', { wide: 1, rows: 5 }]]],
   ['การต่อสัญญาและการเลิกสัญญา', [['renewNotice', 'แจ้งต่อสัญญาล่วงหน้า (วัน)', 'number'], ['increaseCap', 'ปรับค่าเช่าปีถัดไปไม่เกิน (%)', 'number'], ['renewOptionYears', 'สิทธิผู้เช่าต่ออายุ: เช่ารวมได้ถึง (ปี) — 0 = ไม่ให้สิทธิ', 'number'],
     ['terminateNotice', 'ผู้เช่าบอกเลิกล่วงหน้า (วัน)', 'number'], ['cureDays', 'ระยะเวลาให้แก้ไขเมื่อผิดสัญญา (วัน)', 'number'],
-    ['moveOutDays', 'ขนย้ายออกภายใน (วัน)', 'number'], ['moveOutRent', 'ระหว่างขนย้าย', 'select', { opt: [['prorata', 'คิดค่าใช้ที่ดินรายวัน'], ['free', 'ไม่คิดค่าเช่า']] }], ['overstayFee', 'ค่าปรับอยู่เกินกำหนด (บาท/วัน)', 'number']]],
+    ['moveOutDays', 'สิ้นสุดตามกำหนด: ขนย้ายภายใน (วัน)', 'number'], ['moveOutDaysBreach', 'ถูกบอกเลิก: ขนย้ายภายใน (วัน)', 'number'], ['moveOutRent', 'ระหว่างขนย้าย', 'select', { opt: [['prorata', 'คิดค่าใช้ที่ดินรายวัน'], ['free', 'ไม่คิดค่าเช่า']] }], ['overstayFee', 'ค่าปรับอยู่เกินกำหนด (บาท/วัน)', 'number']]],
   ['พยาน ข้อตกลงเพิ่มเติม และเอกสารแนบ', [['w1', 'ชื่อพยานคนที่ 1'], ['w2', 'ชื่อพยานคนที่ 2'],
     ['extra', 'ข้อตกลงเพิ่มเติม (บรรทัดละ 1 ข้อ)', 'textarea', { wide: 1 }], ['attach', 'เอกสารแนบท้าย (บรรทัดละ 1 รายการ)', 'textarea', { wide: 1 }]]]
 ];
@@ -146,11 +155,14 @@ function editor(id, renewFrom) {
   };
   const upd = () => {
     const d = read(), r = Number(d.rent) || 0;
-    $('#calc').innerHTML = `ค่าเช่า ${money(r)} บาท (${bahtText(r)}) · รวมทั้งปี ${money(r * 12)} บาท · อากรแสตมป์ ${money(stampDuty(d))} บาท` +
+    $('#calc').innerHTML = `ค่าเช่า ${money(r)} บาท (${bahtText(r)}) · รวมทั้งปี ${money(r * 12)} บาท ${d.stampBy !== 'none' ? ` · อากรแสตมป์ ${money(stampDuty(d))} บาท` : ''}` +
       ` · รับวันทำสัญญา ${money(r * ((Number(d.advanceMonths) || 0) + (Number(d.securityMonths) || 0)))} บาท (ค่าเช่าล่วงหน้า ${money(r * (Number(d.advanceMonths) || 0))}${Number(d.securityMonths) ? ` + เงินประกัน ${money(r * Number(d.securityMonths))}` : ' · ไม่มีเงินประกัน'})` +
       (Number(d.advanceMonths) && d.advanceApply === 'first' ? ` · เริ่มเก็บรายเดือนเดือนที่ ${Number(d.advanceMonths) + 1}` : '');
     $$('.pay', f).forEach(el => el.hidden = d.payMethod === 'cash');
     $$('.adv-last', f).forEach(el => el.hidden = d.advanceApply === 'first');
+    $$('.lp', f).forEach(el => el.hidden = d.lessee.kind === 'company');
+    $$('.lc', f).forEach(el => el.hidden = d.lessee.kind !== 'company');
+    $$('.ct', f).forEach(el => el.hidden = !d.cont.on);
   };
   f.addEventListener('input', upd);
   f.elements.start.addEventListener('change', e => { if (e.target.value) f.elements.end.value = addDays(addYears(e.target.value, 1), -1); });
