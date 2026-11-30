@@ -39,6 +39,7 @@ const toD = iso => { const [y, m, d] = iso.split('-').map(Number); return new Da
 const toISO = d => d.toISOString().slice(0, 10);
 export const todayISO = () => { const n = new Date(); return toISO(new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()))); };
 export const addDays = (iso, n) => { const d = toD(iso); d.setUTCDate(d.getUTCDate() + n); return toISO(d); };
+export const addMonths = (iso, n) => { const d = toD(iso), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n); const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); d.setUTCDate(Math.min(day, last)); return toISO(d); };
 export const addYears = (iso, n) => { const d = toD(iso); d.setUTCFullYear(d.getUTCFullYear() + n); return toISO(d); };
 export const daysBetween = (a, b) => Math.round((toD(b) - toD(a)) / 864e5);
 export const thaiDate = iso => iso ? new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'UTC' }).format(toD(iso)) : '';

@@ -18,8 +18,9 @@ export const DEFAULTS = {
   dueDay: 5,
   payMethod: 'transfer',
   bank: { name: '', acct: '', holder: '' },
-  advanceMonths: 3,        // ค่าเช่าล่วงหน้า (ถือเป็นค่าเช่างวดท้าย)
-  securityMonths: 2,       // เงินประกันความเสียหาย (แยกจากค่าเช่าล่วงหน้า คืนเมื่อส่งมอบที่ดินคืน)
+  advanceMonths: 2,        // ค่าเช่าล่วงหน้าที่รับในวันทำสัญญา (เดือน)
+  advanceApply: 'first',   // first = เป็นค่าเช่าเดือนแรก ๆ (เริ่มเก็บรายเดือนเดือนถัดไป), last = เป็นค่าเช่างวดท้าย
+  securityMonths: 0,       // เงินประกันความเสียหาย (แยกจากค่าเช่าล่วงหน้า) 0 = ไม่มี
   earlyExit: 'offset',     // ผู้เช่าบอกเลิกถูกต้อง: offset = หักค่าเช่าล่วงหน้าเป็นค่าเช่า/คืนส่วนเหลือ, forfeit = ไม่คืน
   lateFee: 300,
   lateMaxDays: 30,

@@ -81,8 +81,10 @@ const SCHEMA = [
   ['ค่าเช่าและการชำระเงิน', [['rent', 'ค่าเช่าต่อเดือน (บาท)', 'number'], ['dueDay', 'ชำระภายในวันที่ ... ของทุกเดือน', 'number'],
     ['payMethod', 'วิธีชำระ', 'select', { opt: [['transfer', 'โอนเข้าบัญชีธนาคาร'], ['cash', 'เงินสด']] }],
     ['bank.name', 'ธนาคาร', 'text', { pay: 1 }], ['bank.acct', 'เลขที่บัญชี', 'text', { pay: 1 }], ['bank.holder', 'ชื่อบัญชี', 'text', { pay: 1 }],
-    ['advanceMonths', 'ค่าเช่าล่วงหน้า (เดือน) — ถือเป็นค่าเช่างวดท้าย', 'number'], ['securityMonths', 'เงินประกันความเสียหาย (เดือน) — แยกต่างหาก คืนเมื่อส่งมอบที่ดิน', 'number'],
-    ['earlyExit', 'ผู้เช่าบอกเลิกก่อนกำหนด (แจ้งถูกต้อง) ค่าเช่าล่วงหน้า', 'select', { opt: [['offset', 'หักเป็นค่าเช่าถึงวันเลิก ส่วนเหลือคืน'], ['forfeit', 'ไม่คืน (ริบทั้งหมด)']] }], ['lateFee', 'ค่าปรับชำระล่าช้า (บาท/วัน)', 'number'], ['lateMaxDays', 'ค้างชำระเกิน ... วัน ถือว่าผิดสัญญา', 'number']]],
+    ['advanceMonths', 'ค่าเช่าล่วงหน้าที่รับวันทำสัญญา (เดือน)', 'number'],
+    ['advanceApply', 'ค่าเช่าล่วงหน้านี้ใช้เป็นค่าเช่าเดือนไหน', 'select', { opt: [['first', 'เดือนแรก ๆ (เริ่มเก็บรายเดือนเดือนถัดไป)'], ['last', 'เดือนท้าย ๆ ของสัญญา']] }],
+    ['securityMonths', 'เงินประกัน/มัดจำ (เดือน) — 0 = ไม่มี', 'number'],
+    ['earlyExit', 'ผู้เช่าบอกเลิกก่อนกำหนด (แจ้งถูกต้อง) ค่าเช่าล่วงหน้า', 'select', { opt: [['offset', 'หักเป็นค่าเช่าถึงวันเลิก ส่วนเหลือคืน'], ['forfeit', 'ไม่คืน (ริบทั้งหมด)']], cls: 'adv-last' }], ['lateFee', 'ค่าปรับชำระล่าช้า (บาท/วัน)', 'number'], ['lateMaxDays', 'ค้างชำระเกิน ... วัน ถือว่าผิดสัญญา', 'number']]],
   ['ภาษีและค่าใช้จ่าย', [['landTaxBy', 'ภาษีที่ดินและสิ่งปลูกสร้าง ผู้ชำระ', 'select', { opt: PARTY_OPT.slice(0, 2) }], ['stampBy', 'อากรแสตมป์ ผู้ชำระ', 'select', { opt: PARTY_OPT }]]],
   ['การปรับปรุงที่ดิน', [['works', 'งานที่อนุญาตให้ผู้เช่าทำ (บรรทัดละ 1 รายการ)', 'textarea', { wide: 1, rows: 5 }]]],
   ['การต่อสัญญาและการเลิกสัญญา', [['renewNotice', 'แจ้งต่อสัญญาล่วงหน้า (วัน)', 'number'], ['increaseCap', 'ปรับค่าเช่าปีถัดไปไม่เกิน (%)', 'number'], ['renewOptionYears', 'สิทธิผู้เช่าต่ออายุ: เช่ารวมได้ถึง (ปี) — 0 = ไม่ให้สิทธิ', 'number'],
@@ -93,7 +95,7 @@ const SCHEMA = [
 ];
 
 function field([p, label, type = 'text', o = {}], data) {
-  const val = getP(data, p) ?? '', cls = `fld${o.wide || type === 'textarea' ? ' wide' : ''}${o.pay ? ' pay' : ''}`;
+  const val = getP(data, p) ?? '', cls = `fld${o.wide || type === 'textarea' ? ' wide' : ''}${o.pay ? ' pay' : ''}${o.cls ? ' ' + o.cls : ''}`;
   if (type === 'check') return `<label class="${cls} chk"><input type="checkbox" name="${p}" ${val ? 'checked' : ''}> ${label}</label>`;
   if (type === 'select') return `<label class="${cls}">${label}<select name="${p}">${o.opt.map(([k, t]) => `<option value="${esc(k)}" ${k === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   if (type === 'textarea') return `<label class="${cls}">${label}<textarea name="${p}" rows="${o.rows || 3}">${esc(val)}</textarea></label>`;
@@ -145,8 +147,10 @@ function editor(id, renewFrom) {
   const upd = () => {
     const d = read(), r = Number(d.rent) || 0;
     $('#calc').innerHTML = `ค่าเช่า ${money(r)} บาท (${bahtText(r)}) · รวมทั้งปี ${money(r * 12)} บาท · อากรแสตมป์ ${money(stampDuty(d))} บาท` +
-      ` · ชำระวันทำสัญญา ${money(r * ((Number(d.advanceMonths) || 0) + (Number(d.securityMonths) || 0)))} บาท (ค่าเช่าล่วงหน้า ${money(r * (Number(d.advanceMonths) || 0))} + เงินประกัน ${money(r * (Number(d.securityMonths) || 0))})`;
+      ` · รับวันทำสัญญา ${money(r * ((Number(d.advanceMonths) || 0) + (Number(d.securityMonths) || 0)))} บาท (ค่าเช่าล่วงหน้า ${money(r * (Number(d.advanceMonths) || 0))}${Number(d.securityMonths) ? ` + เงินประกัน ${money(r * Number(d.securityMonths))}` : ' · ไม่มีเงินประกัน'})` +
+      (Number(d.advanceMonths) && d.advanceApply === 'first' ? ` · เริ่มเก็บรายเดือนเดือนที่ ${Number(d.advanceMonths) + 1}` : '');
     $$('.pay', f).forEach(el => el.hidden = d.payMethod === 'cash');
+    $$('.adv-last', f).forEach(el => el.hidden = d.advanceApply === 'first');
   };
   f.addEventListener('input', upd);
   f.elements.start.addEventListener('change', e => { if (e.target.value) f.elements.end.value = addDays(addYears(e.target.value, 1), -1); });
