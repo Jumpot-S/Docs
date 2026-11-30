@@ -2,7 +2,7 @@ import { $, $$, esc, uid, bahtText, money, thaiDate, addDays, addYears, todayISO
 import * as store from './store.js';
 import { renderContract, ROLES, roleLabel, signerName, docHash, stampDuty } from './template.js';
 import { openSignPad } from './sigpad.js';
-import { DEFAULTS } from './defaults.js';
+import { DEFAULTS, migrate } from './defaults.js';
 
 const app = $('#app');
 const BASE = location.origin + location.pathname;
@@ -75,17 +75,18 @@ const SCHEMA = [
     ['land.docNo', 'เลขที่เอกสารสิทธิ์'], ['land.landNo', 'เลขที่ดิน'], ['land.surveyPage', 'หน้าสำรวจ'],
     ['land.tambon', 'ตำบล/แขวง'], ['land.amphoe', 'อำเภอ/เขต'], ['land.province', 'จังหวัด'], ['land.area', 'เนื้อที่ที่เช่า', 'text', { ph: 'เช่น ประมาณ 1 งาน หรือ กว้าง 20 x ยาว 40 เมตร' }],
     ['land.portion', 'รายละเอียดส่วนที่เช่า', 'textarea'], ['land.map', 'มีแผนที่สังเขปแนบท้ายสัญญา', 'check']]],
-  ['วัตถุประสงค์และระยะเวลา', [['purpose', 'วัตถุประสงค์การเช่า', 'text', { wide: 1 }], ['start', 'วันเริ่มเช่า', 'date'], ['end', 'วันสิ้นสุด (ครบ 1 ปี)', 'date']]],
+  ['วัตถุประสงค์และระยะเวลา', [['purpose', 'วัตถุประสงค์การเช่า', 'text', { wide: 1 }], ['business', 'ชื่อโรงแรม/กิจการที่ใช้ลานจอด', 'text', { wide: 1, ph: 'เช่น โรงแรม ...' }],
+    ['bannedVehicles', 'ยานพาหนะที่ห้ามจอด', 'textarea', { wide: 1, rows: 2 }], ['start', 'วันเริ่มเช่า', 'date'], ['end', 'วันสิ้นสุด (ครบ 1 ปี)', 'date']]],
   ['ค่าเช่าและการชำระเงิน', [['rent', 'ค่าเช่าต่อเดือน (บาท)', 'number'], ['dueDay', 'ชำระภายในวันที่ ... ของทุกเดือน', 'number'],
     ['payMethod', 'วิธีชำระ', 'select', { opt: [['transfer', 'โอนเข้าบัญชีธนาคาร'], ['cash', 'เงินสด']] }],
     ['bank.name', 'ธนาคาร', 'text', { pay: 1 }], ['bank.acct', 'เลขที่บัญชี', 'text', { pay: 1 }], ['bank.holder', 'ชื่อบัญชี', 'text', { pay: 1 }],
-    ['depositType', 'เงินที่ชำระในวันทำสัญญา', 'select', { opt: [['advance', 'ค่าเช่าล่วงหน้า (ถือเป็นค่าเช่างวดท้าย)'], ['security', 'เงินประกัน (คืนเมื่อสิ้นสุดสัญญา)'], ['none', 'ไม่มี']] }],
-    ['depositMonths', 'จำนวน (เดือน)', 'number'], ['lateFee', 'ค่าปรับชำระล่าช้า (บาท/วัน)', 'number'], ['lateMaxDays', 'ค้างชำระเกิน ... วัน ถือว่าผิดสัญญา', 'number']]],
+    ['advanceMonths', 'ค่าเช่าล่วงหน้า (เดือน) — ถือเป็นค่าเช่างวดท้าย', 'number'], ['securityMonths', 'เงินประกันความเสียหาย (เดือน) — แยกต่างหาก คืนเมื่อส่งมอบที่ดิน', 'number'],
+    ['earlyExit', 'ผู้เช่าบอกเลิกก่อนกำหนด (แจ้งถูกต้อง) ค่าเช่าล่วงหน้า', 'select', { opt: [['offset', 'หักเป็นค่าเช่าถึงวันเลิก ส่วนเหลือคืน'], ['forfeit', 'ไม่คืน (ริบทั้งหมด)']] }], ['lateFee', 'ค่าปรับชำระล่าช้า (บาท/วัน)', 'number'], ['lateMaxDays', 'ค้างชำระเกิน ... วัน ถือว่าผิดสัญญา', 'number']]],
   ['ภาษีและค่าใช้จ่าย', [['landTaxBy', 'ภาษีที่ดินและสิ่งปลูกสร้าง ผู้ชำระ', 'select', { opt: PARTY_OPT.slice(0, 2) }], ['stampBy', 'อากรแสตมป์ ผู้ชำระ', 'select', { opt: PARTY_OPT }]]],
   ['การปรับปรุงที่ดิน', [['works', 'งานที่อนุญาตให้ผู้เช่าทำ (บรรทัดละ 1 รายการ)', 'textarea', { wide: 1, rows: 5 }]]],
-  ['การต่อสัญญาและการเลิกสัญญา', [['renewNotice', 'แจ้งต่อสัญญาล่วงหน้า (วัน)', 'number'], ['increaseCap', 'ปรับค่าเช่าปีถัดไปไม่เกิน (%)', 'number'],
+  ['การต่อสัญญาและการเลิกสัญญา', [['renewNotice', 'แจ้งต่อสัญญาล่วงหน้า (วัน)', 'number'], ['increaseCap', 'ปรับค่าเช่าปีถัดไปไม่เกิน (%)', 'number'], ['renewOptionYears', 'สิทธิผู้เช่าต่ออายุ: เช่ารวมได้ถึง (ปี) — 0 = ไม่ให้สิทธิ', 'number'],
     ['terminateNotice', 'ผู้เช่าบอกเลิกล่วงหน้า (วัน)', 'number'], ['cureDays', 'ระยะเวลาให้แก้ไขเมื่อผิดสัญญา (วัน)', 'number'],
-    ['moveOutDays', 'ขนย้ายออกภายใน (วัน)', 'number'], ['overstayFee', 'ค่าปรับอยู่เกินกำหนด (บาท/วัน)', 'number']]],
+    ['moveOutDays', 'ขนย้ายออกภายใน (วัน)', 'number'], ['moveOutRent', 'ระหว่างขนย้าย', 'select', { opt: [['prorata', 'คิดค่าใช้ที่ดินรายวัน'], ['free', 'ไม่คิดค่าเช่า']] }], ['overstayFee', 'ค่าปรับอยู่เกินกำหนด (บาท/วัน)', 'number']]],
   ['พยาน ข้อตกลงเพิ่มเติม และเอกสารแนบ', [['w1', 'ชื่อพยานคนที่ 1'], ['w2', 'ชื่อพยานคนที่ 2'],
     ['extra', 'ข้อตกลงเพิ่มเติม (บรรทัดละ 1 ข้อ)', 'textarea', { wide: 1 }], ['attach', 'เอกสารแนบท้าย (บรรทัดละ 1 รายการ)', 'textarea', { wide: 1 }]]]
 ];
@@ -106,13 +107,13 @@ function nextNo(madeDate) {
 
 function editor(id, renewFrom) {
   let c, prev = null;
-  if (id) { c = store.get(id); if (!c) return go('#/'); c = clone(c); }
+  if (id) { c = store.get(id); if (!c) return go('#/'); c = clone(c); c.data = migrate(c.data); }
   else {
     const today = todayISO();
     c = { id: uid(), year: 1, createdAt: new Date().toISOString(), sigs: {}, data: clone(DEFAULTS) };
     c.data.madeDate = today; c.data.start = today; c.data.end = addDays(addYears(today, 1), -1);
     if (renewFrom && (prev = store.get(renewFrom))) {
-      c.data = clone(prev.data);
+      c.data = migrate(prev.data);
       c.data.madeDate = today;
       c.data.start = addDays(prev.data.end, 1);
       c.data.end = addDays(addYears(c.data.start, 1), -1);
@@ -143,7 +144,7 @@ function editor(id, renewFrom) {
   const upd = () => {
     const d = read(), r = Number(d.rent) || 0;
     $('#calc').innerHTML = `ค่าเช่า ${money(r)} บาท (${bahtText(r)}) · รวมทั้งปี ${money(r * 12)} บาท · อากรแสตมป์ ${money(stampDuty(d))} บาท` +
-      (d.depositType !== 'none' ? ` · ชำระวันทำสัญญา ${money(r * (Number(d.depositMonths) || 0))} บาท` : '');
+      ` · ชำระวันทำสัญญา ${money(r * ((Number(d.advanceMonths) || 0) + (Number(d.securityMonths) || 0)))} บาท (ค่าเช่าล่วงหน้า ${money(r * (Number(d.advanceMonths) || 0))} + เงินประกัน ${money(r * (Number(d.securityMonths) || 0))})`;
     $$('.pay', f).forEach(el => el.hidden = d.payMethod === 'cash');
   };
   f.addEventListener('input', upd);
@@ -156,6 +157,7 @@ function editor(id, renewFrom) {
     if (miss.length) return alert('กรุณากรอก: ' + miss.join(', '));
     if (d.end <= d.start) return alert('วันสิ้นสุดต้องอยู่หลังวันเริ่มเช่า');
     if (signed && !confirm('บันทึกแล้วลายมือชื่อทั้งหมดจะถูกล้าง ต้องการดำเนินการต่อหรือไม่?')) return;
+    if (!c.prevId) d.firstStart = d.start; else d.firstStart = d.firstStart || d.start;
     c.no = d.no; delete d.no; c.data = d; c.sigs = {};
     store.put(c); toast('บันทึกแล้ว'); go('#/c/' + c.id);
   };
@@ -187,6 +189,7 @@ async function view(id) {
   const c = store.get(id);
   if (!c) return go('#/');
   const h = await docHash(c), [k, label] = status(c), sigs = c.sigs || {};
+  const stale = Object.keys(sigs).filter(r => sigs[r].h !== h);
   const hasNext = store.load().some(x => x.prevId === c.id);
   const rows = ROLES.map(([r]) => {
     const s = sigs[r], name = signerName(c, r);
@@ -197,6 +200,7 @@ async function view(id) {
   app.innerHTML = `
     <div class="bar no-print"><a class="btn ghost" href="#/">← รายการ</a><h2>${esc(c.no)}</h2><span class="badge ${k}">${label}</span></div>
     <section class="panel no-print">
+      ${stale.length ? `<div class="alert">ถ้อยคำสัญญาได้รับการปรับปรุง ลายเซ็นของ ${stale.map(roleLabel).join(', ')} ลงไว้กับถ้อยคำเดิม จึงไม่ตรงกับสัญญาฉบับนี้ <button class="btn sm" id="resign">ล้างลายเซ็นเพื่อเซ็นใหม่</button></div>` : ''}
       <h3>การลงนาม</h3>${rows}
       <p class="muted small">ผู้ให้เช่า ผู้เช่า และพยานทั้ง 2 คน เซ็นได้ทั้งบนเครื่องนี้ หรือกด “ส่งลิงก์ให้เซ็น” ส่งทาง LINE/อีเมล ให้แต่ละคนเปิดเซ็นบนมือถือของตนเอง แล้วกดส่งลายเซ็นกลับมา — เปิดลิงก์ที่ได้รับกลับบนเครื่องนี้ ลายเซ็นจะถูกแนบเข้าสัญญาโดยอัตโนมัติ</p>
       <div class="row wrap">
@@ -224,6 +228,7 @@ async function view(id) {
     const url = BASE + '#v=' + await pack({ t: 'v', c: strip(c) });
     shareDialog(`สัญญาเช่าที่ดิน ${c.no}`, 'ผู้รับเปิดลิงก์เพื่อดู บันทึกสำเนา หรือพิมพ์เป็น PDF ได้', url);
   };
+  $('#resign')?.addEventListener('click', () => { if (confirm('ล้างลายเซ็นทั้งหมดของสัญญานี้ เพื่อให้ทุกคนเซ็นใหม่กับถ้อยคำปัจจุบัน?')) { c.sigs = {}; store.put(c); view(id); } });
   $('#print').onclick = () => printDoc(c);
   $('#del').onclick = () => { if (confirm(`ลบสัญญา ${c.no}? (ย้อนกลับไม่ได้)`)) { store.del(c.id); go('#/'); } };
 }
