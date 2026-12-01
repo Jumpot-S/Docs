@@ -199,8 +199,18 @@ export function renderContract(c, hash) {
 
   // numbering + cross references
   const num = {}; cl.forEach(([k], i) => num[k] = i + 1);
-  const body = cl.map(([k, t, h], i) =>
-    `<div class="clause"><p><b>ข้อ ${i + 1}. ${t}</b> ${h.replace(/\{#(\w+)\}/g, (_, r) => num[r] ?? '')}</p></div>`).join('');
+  // ข้อความกับรายการข้อย่อยต้องแยกเป็น <p> / <ol> (ห้าม <ol> อยู่ใน <p>) ไม่อย่างนั้นย่อหน้าหลังรายการจะเพี้ยน
+  const body = cl.map(([k, t, h], i) => {
+    const parts = h.replace(/\{#(\w+)\}/g, (_, r) => num[r] ?? '').split(/(<ol class="sub">[\s\S]*?<\/ol>)/);
+    let first = true;
+    const html = parts.map(x => {
+      if (x.startsWith('<ol')) { if (first) { first = false; return `<p><b>ข้อ ${i + 1}. ${t}</b></p>${x}`; } return x; }
+      if (!x.trim()) return '';
+      const head = first ? `<b>ข้อ ${i + 1}. ${t}</b> ` : ''; first = false;
+      return `<p>${head}${x.trim()}</p>`;
+    }).join('');
+    return `<div class="clause">${html}</div>`;
+  }).join('');
 
   const attach = lines(d.attach);
   const sigs = c.sigs || {};
